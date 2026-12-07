@@ -1,0 +1,13 @@
+# shared-monitor-controls config. Uncomment a line to override the default.
+
+# BRIGHT_HIGH=100
+# BRIGHT_LOW=25
+# BRIGHT_MIN=1
+
+# LG input codes (m1ddc input-alt): DP 1 = 208, DP 2 = 209,
+# HDMI 1 = 144, HDMI 2 = 145, USB-C / DP 3 = 210
+# SWITCH_FROM_LAPTOP="input-alt 144"
+# SWITCH_FROM_DESKTOP="input-alt 210"
+
+# ROLE=auto            # auto, laptop, or desktop
+# DISPLAY_ARGS=""      # e.g. "display 2" with several external monitors

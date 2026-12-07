@@ -1,0 +1,53 @@
+#!/bin/sh
+# lgctl: control one external monitor shared by two Macs, from whichever Mac
+# the monitor is currently showing. Uses m1ddc (https://github.com/waydabber/m1ddc).
+#
+# Usage: lgctl up | down | switch | set <0-100>
+#
+# Settings below are defaults. Override any of them in
+# ~/.config/shared-monitor-controls/config (a plain shell file).
+
+M1DDC=/opt/homebrew/bin/m1ddc
+
+# Brightness levels
+BRIGHT_HIGH=100     # "up" sets this
+BRIGHT_LOW=25       # "down" sets this first
+BRIGHT_MIN=1        # "down" sets this when already at or below BRIGHT_LOW
+
+# What "switch" sends, per machine role. These are LG's own input codes
+# (m1ddc input-alt): DP 1 = 208, DP 2 = 209, HDMI 1 = 144, HDMI 2 = 145,
+# USB-C / DP 3 = 210. Standard codes (m1ddc "input") did not work reliably on LG.
+SWITCH_FROM_LAPTOP="input-alt 144"    # laptop sends the monitor to the desktop (HDMI 1)
+SWITCH_FROM_DESKTOP="input-alt 210"   # desktop sends the monitor to the laptop (USB-C)
+
+# Machine role: auto (battery present = laptop), laptop, or desktop
+ROLE=auto
+
+# Pick a display when more than one external monitor is attached,
+# e.g. DISPLAY_ARGS="display 2". See: m1ddc display list
+DISPLAY_ARGS=""
+
+CONFIG="$HOME/.config/shared-monitor-controls/config"
+[ -f "$CONFIG" ] && . "$CONFIG"
+
+ddc() { "$M1DDC" $DISPLAY_ARGS "$@"; }
+
+role() {
+  if [ "$ROLE" != auto ]; then echo "$ROLE"
+  elif pmset -g batt | grep -q InternalBattery; then echo laptop
+  else echo desktop
+  fi
+}
+
+case "$1" in
+  up)   ddc set luminance "$BRIGHT_HIGH" ;;
+  down)
+    cur=$(ddc get luminance) || exit 1
+    if [ "$cur" -gt "$BRIGHT_LOW" ]; then ddc set luminance "$BRIGHT_LOW"
+    else ddc set luminance "$BRIGHT_MIN"; fi ;;
+  set)  ddc set luminance "$2" ;;
+  switch)
+    if [ "$(role)" = laptop ]; then ddc set $SWITCH_FROM_LAPTOP
+    else ddc set $SWITCH_FROM_DESKTOP; fi ;;
+  *) echo "usage: lgctl up | down | switch | set <0-100>" >&2; exit 2 ;;
+esac
